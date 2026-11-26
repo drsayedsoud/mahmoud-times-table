@@ -24,13 +24,13 @@ button.o{background:#ff8a3d;box-shadow:0 4px 0 #c9631d}
 .tabs button{flex:1}
 .tabs button.on{background:#7d3cff;box-shadow:0 4px 0 #5624b5}
 #learn{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:12px 0}
-.card{background:#fff;border:3px solid #ff8a3d;border-radius:18px;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;direction:ltr;box-shadow:0 4px 0 #c9631d;position:relative}
+.card{background:#fff;border:3px solid #ff8a3d;border-radius:18px;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;direction:rtl;box-shadow:0 4px 0 #c9631d;position:relative}
 .card:active{transform:translateY(3px);box-shadow:none}
-.card .eq{font-size:2.4rem;font-weight:700;line-height:1.1}
+.card .eq{direction:ltr;display:flex;flex-direction:row-reverse;align-items:center;justify-content:center;font-size:2.4rem;font-weight:700;line-height:1.1}
 .card .ln{width:62%;height:4px;background:#2b2b4b;border-radius:2px;margin:2px 0}
 .card .an{font-size:3rem;font-weight:800;color:#26a65b;line-height:1.1}
 .card .sp{position:absolute;bottom:6px;right:10px;font-size:1.1rem;pointer-events:none}.card *{pointer-events:none}.card{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.big{font-size:2.6rem;margin:20px 0;direction:ltr}
+.big{font-size:2.6rem;margin:20px 0;direction:ltr;display:flex;flex-direction:row-reverse;align-items:center;justify-content:center}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .opts button{font-size:2rem}
 .msg{min-height:2.4rem;font-size:1.5rem;font-weight:700;margin:10px}
@@ -77,6 +77,8 @@ $("share").onclick=async()=>{const url=location.origin+location.pathname,title=d
 const installBtn=$("install");
 if(installBtn){installBtn.onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.parentElement.classList.add("hide")}}
 const AR="٠١٢٣٤٥٦٧٨٩";
+const WORDS={0:"صفر",1:"واحد",2:"اتنين",3:"تلاتة",4:"أربعة",5:"خمسة",6:"ستة",7:"سبعة",8:"تمانية",9:"تسعة",10:"عشرة",11:"حداشر",12:"اتناشر",13:"تلتاشر",14:"أربعتاشر",15:"خمستاشر",16:"ستاشر",17:"سبعتاشر",18:"تمنتاشر",19:"تسعتاشر",20:"عشرين",30:"تلاتين",40:"أربعين",50:"خمسين",60:"ستين",70:"سبعين",80:"تمانين",90:"تسعين",100:"مية"};
+function word(n){if(WORDS[n])return WORDS[n];if(n<100){const u=n%10,t=n-u;return WORDS[u]+" و"+WORDS[t]}if(n<200)return "مية و"+word(n-100);const h=Math.floor(n/100)*100;return WORDS[h]+" و"+word(n-h)}
 const ar=n=>String(n).replace(/\d/g,d=>AR[d]);
 let VOICES=[];
 function loadVoices(){try{VOICES=speechSynthesis.getVoices()||[]}catch(e){}}
@@ -86,20 +88,20 @@ function speakNow(t,lang,v){const u=new SpeechSynthesisUtterance(t);u.lang=v?v.l
 let _aud=null;
 function sysSay(t,en){try{loadVoices();speechSynthesis.cancel();speechSynthesis.resume();const av=pickVoice("ar-EG")||pickVoice("ar");
   if(av||!en){speakNow(t,"ar-EG",av)}else{speakNow(en,"en-US",pickVoice("en-US")||pickVoice("en"))}}catch(e){}}
-function say(t,en,clip){
+function say(t,en,clip,after){
   try{if(_aud){_aud.onerror=null;_aud.pause();_aud=null}}catch(e){}
   try{speechSynthesis.cancel()}catch(e){}
   const clean=t.replace(/[^\p{L}\p{N}\s]/gu," ");
-  const srcs=[];if(clip)srcs.push(clip);
+  const srcs=[];if(clip)srcs.push(clip);if(after)srcs.push(after);
   if(navigator.onLine){srcs.push("https://kids-quiz-umber.vercel.app/api/tts?voice=ar-EG-SalmaNeural&text="+encodeURIComponent(clean));
     srcs.push("https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q="+encodeURIComponent(clean))}
   const a=new Audio();_aud=a;let k=0;
   const go=()=>{if(_aud!==a)return;if(k>=srcs.length){a.onerror=null;sysSay(t,en);return}
     a.src=srcs[k++];a.play().catch(e=>{if(_aud===a&&e&&e.name==="NotAllowedError")sysSay(t,en)})};
-  a.onerror=go;go();
+  a.onerror=go;a.onended=()=>{if(_aud===a&&k<srcs.length)go()};go();
 }
 function beep(ok){try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=ok?660:200;g.gain.value=.15;o.start();o.stop(c.currentTime+(ok?.25:.35))}catch(e){}}
-let table=0,stars=+localStorage.getItem("stars")||0,qn=0,score=0,cur=null;
+let table=0,stars=+localStorage.getItem("stars")||0,qn=0,score=0,cur=null,qa=1,qb=1;
 for(let i=1;i<=12;i++){const b=document.createElement("button");b.textContent=ar(i);b.onclick=()=>start(i);$("nums").appendChild(b)}
 $("mix").onclick=()=>start(0);
 $("back").onclick=()=>{$("work").classList.add("hide");$("pick").classList.remove("hide")};
@@ -108,22 +110,23 @@ function start(t){table=t;$("pick").classList.add("hide");$("work").classList.re
   const L=$("learn");L.innerHTML="";
   const ts=t?[t]:[1,2,3,4,5,6,7,8,9,10,11,12];
   ts.forEach(a=>{for(let b=a;b<=12;b++){const d=document.createElement("div");d.className="card";
-    d.innerHTML=`<div class="eq" dir="ltr">&#8206;${ar(a)}&#8206; × &#8206;${ar(b)}&#8206;</div><div class="ln"></div><div class="an">${ar(a*b)}</div><span class="sp">🔊</span>`;
-    d.onclick=()=>say(`${ar(a)} في ${ar(b)} بـ ${ar(a*b)}`,`${a} times ${b} equals ${a*b}`,`audio/${a}x${b}.mp3`);L.appendChild(d)}});}
+    d.innerHTML=`<div class="eq" dir="ltr"><bdi>${ar(a)}</bdi><span> × </span><bdi>${ar(b)}</bdi></div><div class="ln"></div><div class="an">${ar(a*b)}</div><span class="sp">🔊</span>`;
+    d.onclick=()=>say(`${word(a)} في ${word(b)} ب${word(a*b)}`,`${a} times ${b} equals ${a*b}`,`audio/${a}x${b}.mp3`);L.appendChild(d)}});}
 function mode(q){$("learn").classList.toggle("hide",!!q);$("quiz").classList.toggle("hide",!q);$("tL").classList.toggle("on",!q);$("tQ").classList.toggle("on",!!q)}
 function rnd(n){return Math.floor(Math.random()*n)}
 function next(){
-  if(qn>=10){$("q").textContent="";$("opts").innerHTML="";$("msg").textContent=`برافو يا محمود! جبت ${ar(score)} من ${ar(10)} 🎉`;say(`برافو يا محمود، جبت ${score} من عشرة`);$("pb").style.width="100%";return}
+  if(qn>=10){$("q").textContent="";$("opts").innerHTML="";$("msg").textContent=`برافو يا محمود! جبت ${ar(score)} من ${ar(10)} 🎉`;say(`برافو يا محمود، جبت ${score} من عشرة`,"","audio/bravo.mp3");$("pb").style.width="100%";return}
   $("msg").textContent="";
-  const a=table||1+rnd(12),b=a+rnd(13-a);cur=a*b;
-  $("q").textContent=`${a} × ${b} = ؟`;
+  const a=table||1+rnd(12),b=a+rnd(13-a);qa=a;qb=b;cur=a*b;
+  $("q").innerHTML=`<bdi>${ar(a)}</bdi><span> × </span><bdi>${ar(b)}</bdi> = ؟`;
+  say(`${word(a)} في ${word(b)} ب${word(cur)}`,"",`audio/${a}x${b}.mp3`);
   const s=new Set([cur]);while(s.size<4){let w=cur+(rnd(7)-3)*(rnd(2)?1:a);if(w>0)s.add(w)}
   $("opts").innerHTML="";[...s].sort(()=>Math.random()-.5).forEach(v=>{const x=document.createElement("button");x.textContent=ar(v);x.onclick=()=>ans(v,x);$("opts").appendChild(x)});
   $("pb").style.width=qn*10+"%";$("st").textContent="⭐ "+ar(stars);
 }
 function ans(v,x){
-  if(v===cur){beep(1);stars++;score++;localStorage.setItem("stars",stars);x.className="g";$("msg").textContent="تمام! 👏";say("صح، شاطر","Correct","audio/right.mp3");qn++;setTimeout(next,900)}
-  else{beep(0);x.disabled=true;x.style.opacity=.4;$("msg").textContent="حاول تاني 💪";say("حاول تاني","Try again","audio/again.mp3")}
+  if(v===cur){beep(1);stars++;score++;localStorage.setItem("stars",stars);x.className="g";$("msg").textContent="تمام! 👏";say("صح يا شاطر","Correct",`audio/${qa}x${qb}.mp3`,`audio/right.mp3`);qn++;setTimeout(next,900)}
+  else{beep(0);x.disabled=true;x.style.opacity=.4;$("msg").textContent="حاول تاني 💪";say("حاول تاني يا بطل","Try again","audio/again.mp3")}
 }
 </script>
 </body>
