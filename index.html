@@ -13,7 +13,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#fff7e0;color:#2b2b4b;text-align:center}
-header{background:#ff8a3d;color:#fff;padding:14px;font-size:1.6rem;font-weight:700}
+header{position:relative;background:#ff8a3d;color:#fff;padding:14px 60px;font-size:1.2rem;font-weight:700}
 main{max-width:640px;margin:auto;padding:14px}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
 button{font:inherit;border:0;border-radius:16px;padding:14px;font-size:1.3rem;font-weight:700;cursor:pointer;color:#fff;background:#4b7bec;box-shadow:0 4px 0 #2f55b5}
@@ -38,10 +38,11 @@ button.o{background:#ff8a3d;box-shadow:0 4px 0 #c9631d}
 .bar{height:14px;background:#ddd;border-radius:9px;overflow:hidden;margin:8px 0}
 .bar i{display:block;height:100%;background:#26a65b;width:0;transition:width .3s}
 .hide{display:none}
+#share{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;font-size:1.4rem;border-radius:50%;background:#fff;color:#2b2b4b;box-shadow:0 2px 0 #c9631d}#share:active{transform:translateY(-50%)}
 </style>
 </head>
 <body>
-<header>⭐ جدول الضرب مع محمود ⭐</header>
+<header>⭐ جدول الضرب مع محمود ⭐<button id="share" aria-label="مشاركة" title="مشاركة">📤</button></header>
 <p id="installbox" class="hide" style="margin:10px"><button class="g" id="install">⬇️ نزّل التطبيق على جهازك</button></p>
 <p id="iosbox" class="hide" style="margin:10px;font-size:1.1rem">📲 عشان تنزّل التطبيق: دوس زرار المشاركة في سفاري واختار «Add to Home Screen»</p>
 <main>
@@ -70,6 +71,9 @@ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPro
 window.addEventListener("appinstalled",()=>{const ib=document.getElementById("installbox");if(ib)ib.classList.add("hide")});
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.navigator.standalone){const io=document.getElementById("iosbox");if(io)io.classList.remove("hide")}
 const $=id=>document.getElementById(id);
+$("share").onclick=async()=>{const url=location.origin+location.pathname,title=document.title,text="جرّب جدول الضرب مع محمود 🌟";
+  try{if(navigator.share){await navigator.share({title,text,url});return}}catch(e){if(e&&e.name==="AbortError")return}
+  window.open("https://wa.me/?text="+encodeURIComponent(text+" "+url),"_blank")};
 const installBtn=$("install");
 if(installBtn){installBtn.onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.parentElement.classList.add("hide")}}
 const AR="٠١٢٣٤٥٦٧٨٩";
@@ -79,8 +83,21 @@ function loadVoices(){try{VOICES=speechSynthesis.getVoices()||[]}catch(e){}}
 try{loadVoices();speechSynthesis.addEventListener("voiceschanged",loadVoices)}catch(e){}
 function pickVoice(l){const L=l.toLowerCase();return VOICES.find(v=>v.lang.toLowerCase().replace("_","-")===L)||VOICES.find(v=>v.lang.toLowerCase().startsWith(L.slice(0,2)))}
 function speakNow(t,lang,v){const u=new SpeechSynthesisUtterance(t);u.lang=v?v.lang:lang;if(v)u.voice=v;u.rate=.85;u.volume=1;window._u=u;speechSynthesis.speak(u)}
-function say(t,en){try{loadVoices();speechSynthesis.cancel();speechSynthesis.resume();const av=pickVoice("ar-EG")||pickVoice("ar");
+let _aud=null;
+function sysSay(t,en){try{loadVoices();speechSynthesis.cancel();speechSynthesis.resume();const av=pickVoice("ar-EG")||pickVoice("ar");
   if(av||!en){speakNow(t,"ar-EG",av)}else{speakNow(en,"en-US",pickVoice("en-US")||pickVoice("en"))}}catch(e){}}
+function say(t,en){
+  try{if(_aud){_aud.onerror=null;_aud.pause();_aud=null}}catch(e){}
+  try{speechSynthesis.cancel()}catch(e){}
+  if(!navigator.onLine){sysSay(t,en);return}
+  const a=new Audio();_aud=a;let stage=0;
+  const clean=t.replace(/[^\p{L}\p{N}\s]/gu," ");
+  a.onerror=()=>{if(_aud!==a)return;stage++;
+    if(stage===1){a.src="https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q="+encodeURIComponent(clean);a.play().catch(e=>{if(_aud===a&&e&&e.name==="NotAllowedError")sysSay(t,en)})}
+    else{a.onerror=null;sysSay(t,en)}};
+  a.src="https://kids-quiz-umber.vercel.app/api/tts?voice=ar-EG-SalmaNeural&text="+encodeURIComponent(clean);
+  a.play().catch(e=>{if(_aud===a&&e&&e.name==="NotAllowedError")sysSay(t,en)});
+}
 function beep(ok){try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=ok?660:200;g.gain.value=.15;o.start();o.stop(c.currentTime+(ok?.25:.35))}catch(e){}}
 let table=0,stars=+localStorage.getItem("stars")||0,qn=0,score=0,cur=null;
 for(let i=1;i<=12;i++){const b=document.createElement("button");b.textContent=ar(i);b.onclick=()=>start(i);$("nums").appendChild(b)}
