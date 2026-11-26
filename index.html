@@ -89,16 +89,19 @@ let _aud=null;
 function sysSay(t,en){try{loadVoices();speechSynthesis.cancel();speechSynthesis.resume();const av=pickVoice("ar-EG")||pickVoice("ar");
   if(av||!en){speakNow(t,"ar-EG",av)}else{speakNow(en,"en-US",pickVoice("en-US")||pickVoice("en"))}}catch(e){}}
 function say(t,en,clip,after){
-  try{if(_aud){_aud.onerror=null;_aud.pause();_aud=null}}catch(e){}
+  try{if(_aud){_aud.onerror=null;_aud.onended=null;_aud.pause();_aud=null}}catch(e){}
   try{speechSynthesis.cancel()}catch(e){}
   const clean=t.replace(/[^\p{L}\p{N}\s]/gu," ");
-  const srcs=[];if(clip)srcs.push(clip);if(after)srcs.push(after);
-  if(navigator.onLine){srcs.push("https://kids-quiz-umber.vercel.app/api/tts?voice=ar-EG-SalmaNeural&text="+encodeURIComponent(clean));
-    srcs.push("https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q="+encodeURIComponent(clean))}
-  const a=new Audio();_aud=a;let k=0;
-  const go=()=>{if(_aud!==a)return;if(k>=srcs.length){a.onerror=null;sysSay(t,en);return}
-    a.src=srcs[k++];a.play().catch(e=>{if(_aud===a&&e&&e.name==="NotAllowedError")sysSay(t,en)})};
-  a.onerror=go;a.onended=()=>{if(_aud===a&&k<srcs.length)go()};go();
+  const fb=[];
+  if(navigator.onLine){fb.push("https://kids-quiz-umber.vercel.app/api/tts?voice=ar-EG-SalmaNeural&text="+encodeURIComponent(clean));
+    fb.push("https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q="+encodeURIComponent(clean))}
+  const a=new Audio();_aud=a;let k=0,played=false;
+  const fail=()=>{if(_aud!==a)return;a.onended=null;if(k>=fb.length){a.onerror=null;sysSay(t,en);return}
+    a.src=fb[k++];a.play().catch(e=>{if(_aud===a&&e&&e.name==="NotAllowedError")sysSay(t,en)})};
+  a.onerror=fail;
+  if(clip){a.src=clip;if(after)a.onended=()=>{if(_aud!==a)return;a.onended=null;a.onerror=null;a.src=after;a.play().catch(()=>{})};
+    a.play().catch(e=>{if(_aud===a&&e&&e.name==="NotAllowedError")sysSay(t,en)})}
+  else fail();
 }
 function beep(ok){try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=ok?660:200;g.gain.value=.15;o.start();o.stop(c.currentTime+(ok?.25:.35))}catch(e){}}
 let table=0,stars=+localStorage.getItem("stars")||0,qn=0,score=0,cur=null,qa=1,qb=1;
