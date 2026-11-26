@@ -91,7 +91,7 @@ function start(t){table=t;$("pick").classList.add("hide");$("work").classList.re
   const L=$("learn");L.innerHTML="";
   const ts=t?[t]:[1,2,3,4,5,6,7,8,9,10,11,12];
   ts.forEach(a=>{for(let b=a;b<=12;b++){const d=document.createElement("div");d.className="card";
-    d.innerHTML=`<div class="eq">${ar(a)} × ${ar(b)}</div><div class="ln"></div><div class="an">${ar(a*b)}</div><span class="sp">🔊</span>`;
+    d.innerHTML=`<div class="eq" dir="ltr">&#8206;${ar(a)}&#8206; × &#8206;${ar(b)}&#8206;</div><div class="ln"></div><div class="an">${ar(a*b)}</div><span class="sp">🔊</span>`;
     d.onclick=()=>say(`${ar(a)} في ${ar(b)} بـ ${ar(a*b)}`,`${a} times ${b} equals ${a*b}`);L.appendChild(d)}});}
 function mode(q){$("learn").classList.toggle("hide",!!q);$("quiz").classList.toggle("hide",!q);$("tL").classList.toggle("on",!q);$("tQ").classList.toggle("on",!!q)}
 function rnd(n){return Math.floor(Math.random()*n)}
