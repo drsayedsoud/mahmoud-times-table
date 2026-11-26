@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>جدول الضرب مع محمود</title>
+<meta name="theme-color" content="#ff8a3d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="جدول الضرب">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#fff7e0;color:#2b2b4b;text-align:center}
@@ -30,6 +36,8 @@ button.o{background:#ff8a3d;box-shadow:0 4px 0 #c9631d}
 </head>
 <body>
 <header>⭐ جدول الضرب مع محمود ⭐</header>
+<p id="installbox" class="hide" style="margin:10px"><button class="g" id="install">⬇️ نزّل التطبيق على جهازك</button></p>
+<p id="iosbox" class="hide" style="margin:10px;font-size:1.1rem">📲 عشان تنزّل التطبيق: دوس زرار المشاركة في سفاري واختار «Add to Home Screen»</p>
 <main>
 <div id="pick">
   <p style="font-size:1.3rem">اختار الجدول يا بطل:</p>
@@ -50,7 +58,14 @@ button.o{background:#ff8a3d;box-shadow:0 4px 0 #c9631d}
 </div>
 </main>
 <script>
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js")}
+let deferredPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;const ib=document.getElementById("installbox");if(ib)ib.classList.remove("hide")});
+window.addEventListener("appinstalled",()=>{const ib=document.getElementById("installbox");if(ib)ib.classList.add("hide")});
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.navigator.standalone){const io=document.getElementById("iosbox");if(io)io.classList.remove("hide")}
 const $=id=>document.getElementById(id);
+const installBtn=$("install");
+if(installBtn){installBtn.onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.parentElement.classList.add("hide")}}
 const AR="٠١٢٣٤٥٦٧٨٩";
 const ar=n=>String(n).replace(/\d/g,d=>AR[d]);
 function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ar-EG";u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
@@ -63,7 +78,7 @@ $("tL").onclick=()=>mode(0);$("tQ").onclick=()=>{mode(1);qn=0;score=0;next()};
 function start(t){table=t;$("pick").classList.add("hide");$("work").classList.remove("hide");mode(0);
   const L=$("learn");L.innerHTML="";
   const ts=t?[t]:[1,2,3,4,5,6,7,8,9,10,11,12];
-  ts.forEach(a=>{for(let b=1;b<=10;b++){if(!t&&b>10)break;const d=document.createElement("div");d.className="row";
+  ts.forEach(a=>{for(let b=a;b<=10;b++){const d=document.createElement("div");d.className="row";
     d.innerHTML=`<span>${ar(a)} × ${ar(b)}</span><span>= ${ar(a*b)} 🔊</span>`;
     d.onclick=()=>say(`${a} في ${b} بـ ${a*b}`);L.appendChild(d)}});}
 function mode(q){$("learn").classList.toggle("hide",!!q);$("quiz").classList.toggle("hide",!q);$("tL").classList.toggle("on",!q);$("tQ").classList.toggle("on",!!q)}
@@ -71,7 +86,7 @@ function rnd(n){return Math.floor(Math.random()*n)}
 function next(){
   if(qn>=10){$("q").textContent="";$("opts").innerHTML="";$("msg").textContent=`برافو يا محمود! جبت ${ar(score)} من ${ar(10)} 🎉`;say(`برافو يا محمود، جبت ${score} من عشرة`);$("pb").style.width="100%";return}
   $("msg").textContent="";
-  const a=table||1+rnd(12),b=1+rnd(10);cur=a*b;
+  const a=table||1+rnd(12),b=a+rnd(11-a);cur=a*b;
   $("q").textContent=`${a} × ${b} = ؟`;
   const s=new Set([cur]);while(s.size<4){let w=cur+(rnd(7)-3)*(rnd(2)?1:a);if(w>0)s.add(w)}
   $("opts").innerHTML="";[...s].sort(()=>Math.random()-.5).forEach(v=>{const x=document.createElement("button");x.textContent=ar(v);x.onclick=()=>ans(v,x);$("opts").appendChild(x)});
