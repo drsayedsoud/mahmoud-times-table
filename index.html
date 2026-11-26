@@ -90,7 +90,7 @@ $("tL").onclick=()=>mode(0);$("tQ").onclick=()=>{mode(1);qn=0;score=0;next()};
 function start(t){table=t;$("pick").classList.add("hide");$("work").classList.remove("hide");mode(0);
   const L=$("learn");L.innerHTML="";
   const ts=t?[t]:[1,2,3,4,5,6,7,8,9,10,11,12];
-  ts.forEach(a=>{for(let b=a;b<=10;b++){const d=document.createElement("div");d.className="card";
+  ts.forEach(a=>{for(let b=a;b<=12;b++){const d=document.createElement("div");d.className="card";
     d.innerHTML=`<div class="eq">${ar(a)} × ${ar(b)}</div><div class="ln"></div><div class="an">${ar(a*b)}</div><span class="sp">🔊</span>`;
     d.onclick=()=>say(`${ar(a)} في ${ar(b)} بـ ${ar(a*b)}`,`${a} times ${b} equals ${a*b}`);L.appendChild(d)}});}
 function mode(q){$("learn").classList.toggle("hide",!!q);$("quiz").classList.toggle("hide",!q);$("tL").classList.toggle("on",!q);$("tQ").classList.toggle("on",!!q)}
@@ -98,7 +98,7 @@ function rnd(n){return Math.floor(Math.random()*n)}
 function next(){
   if(qn>=10){$("q").textContent="";$("opts").innerHTML="";$("msg").textContent=`برافو يا محمود! جبت ${ar(score)} من ${ar(10)} 🎉`;say(`برافو يا محمود، جبت ${score} من عشرة`);$("pb").style.width="100%";return}
   $("msg").textContent="";
-  const a=table||1+rnd(12),b=a+rnd(11-a);cur=a*b;
+  const a=table||1+rnd(12),b=a+rnd(13-a);cur=a*b;
   $("q").textContent=`${a} × ${b} = ؟`;
   const s=new Set([cur]);while(s.size<4){let w=cur+(rnd(7)-3)*(rnd(2)?1:a);if(w>0)s.add(w)}
   $("opts").innerHTML="";[...s].sort(()=>Math.random()-.5).forEach(v=>{const x=document.createElement("button");x.textContent=ar(v);x.onclick=()=>ans(v,x);$("opts").appendChild(x)});
