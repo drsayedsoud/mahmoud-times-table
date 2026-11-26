@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>جدول الضرب مع محمود</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#fff7e0;color:#2b2b4b;text-align:center}
+header{background:#ff8a3d;color:#fff;padding:14px;font-size:1.6rem;font-weight:700}
+main{max-width:640px;margin:auto;padding:14px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+button{font:inherit;border:0;border-radius:16px;padding:14px;font-size:1.3rem;font-weight:700;cursor:pointer;color:#fff;background:#4b7bec;box-shadow:0 4px 0 #2f55b5}
+button:active{transform:translateY(3px);box-shadow:none}
+button.g{background:#26a65b;box-shadow:0 4px 0 #1b7a43}
+button.o{background:#ff8a3d;box-shadow:0 4px 0 #c9631d}
+.tabs{display:flex;gap:10px;justify-content:center;margin:10px 0}
+.tabs button{flex:1}
+.tabs button.on{background:#7d3cff;box-shadow:0 4px 0 #5624b5}
+.row{background:#fff;border-radius:14px;padding:10px;margin:8px 0;font-size:1.6rem;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.big{font-size:2.6rem;margin:20px 0;direction:ltr}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opts button{font-size:2rem}
+.msg{min-height:2.4rem;font-size:1.5rem;font-weight:700;margin:10px}
+.stars{font-size:1.8rem}
+.bar{height:14px;background:#ddd;border-radius:9px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:#26a65b;width:0;transition:width .3s}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>⭐ جدول الضرب مع محمود ⭐</header>
+<main>
+<div id="pick">
+  <p style="font-size:1.3rem">اختار الجدول يا بطل:</p>
+  <div class="grid" id="nums"></div>
+  <button class="o" id="mix">كل الجداول (اختلط)</button>
+</div>
+<div id="work" class="hide">
+  <div class="tabs"><button id="tL" class="on">تعلّم</button><button id="tQ">اختبار</button></div>
+  <div id="learn"></div>
+  <div id="quiz" class="hide">
+    <div class="bar"><i id="pb"></i></div>
+    <div class="stars" id="st"></div>
+    <div class="big" id="q"></div>
+    <div class="opts" id="opts"></div>
+    <div class="msg" id="msg"></div>
+  </div>
+  <p><button class="g" id="back">رجوع</button></p>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const AR="٠١٢٣٤٥٦٧٨٩";
+const ar=n=>String(n).replace(/\d/g,d=>AR[d]);
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ar-EG";u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+function beep(ok){try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=ok?660:200;g.gain.value=.15;o.start();o.stop(c.currentTime+(ok?.25:.35))}catch(e){}}
+let table=0,stars=+localStorage.getItem("stars")||0,qn=0,score=0,cur=null;
+for(let i=1;i<=12;i++){const b=document.createElement("button");b.textContent=ar(i);b.onclick=()=>start(i);$("nums").appendChild(b)}
+$("mix").onclick=()=>start(0);
+$("back").onclick=()=>{$("work").classList.add("hide");$("pick").classList.remove("hide")};
+$("tL").onclick=()=>mode(0);$("tQ").onclick=()=>{mode(1);qn=0;score=0;next()};
+function start(t){table=t;$("pick").classList.add("hide");$("work").classList.remove("hide");mode(0);
+  const L=$("learn");L.innerHTML="";
+  const ts=t?[t]:[1,2,3,4,5,6,7,8,9,10,11,12];
+  ts.forEach(a=>{for(let b=1;b<=10;b++){if(!t&&b>10)break;const d=document.createElement("div");d.className="row";
+    d.innerHTML=`<span>${ar(a)} × ${ar(b)}</span><span>= ${ar(a*b)} 🔊</span>`;
+    d.onclick=()=>say(`${a} في ${b} بـ ${a*b}`);L.appendChild(d)}});}
+function mode(q){$("learn").classList.toggle("hide",!!q);$("quiz").classList.toggle("hide",!q);$("tL").classList.toggle("on",!q);$("tQ").classList.toggle("on",!!q)}
+function rnd(n){return Math.floor(Math.random()*n)}
+function next(){
+  if(qn>=10){$("q").textContent="";$("opts").innerHTML="";$("msg").textContent=`برافو يا محمود! جبت ${ar(score)} من ${ar(10)} 🎉`;say(`برافو يا محمود، جبت ${score} من عشرة`);$("pb").style.width="100%";return}
+  $("msg").textContent="";
+  const a=table||1+rnd(12),b=1+rnd(10);cur=a*b;
+  $("q").textContent=`${a} × ${b} = ؟`;
+  const s=new Set([cur]);while(s.size<4){let w=cur+(rnd(7)-3)*(rnd(2)?1:a);if(w>0)s.add(w)}
+  $("opts").innerHTML="";[...s].sort(()=>Math.random()-.5).forEach(v=>{const x=document.createElement("button");x.textContent=ar(v);x.onclick=()=>ans(v,x);$("opts").appendChild(x)});
+  $("pb").style.width=qn*10+"%";$("st").textContent="⭐ "+ar(stars);
+}
+function ans(v,x){
+  if(v===cur){beep(1);stars++;score++;localStorage.setItem("stars",stars);x.className="g";$("msg").textContent="تمام! 👏";say("صح، شاطر");qn++;setTimeout(next,900)}
+  else{beep(0);x.disabled=true;x.style.opacity=.4;$("msg").textContent="حاول تاني 💪";say("حاول تاني")}
+}
+</script>
+</body>
+</html>
