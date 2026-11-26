@@ -86,17 +86,17 @@ function speakNow(t,lang,v){const u=new SpeechSynthesisUtterance(t);u.lang=v?v.l
 let _aud=null;
 function sysSay(t,en){try{loadVoices();speechSynthesis.cancel();speechSynthesis.resume();const av=pickVoice("ar-EG")||pickVoice("ar");
   if(av||!en){speakNow(t,"ar-EG",av)}else{speakNow(en,"en-US",pickVoice("en-US")||pickVoice("en"))}}catch(e){}}
-function say(t,en){
+function say(t,en,clip){
   try{if(_aud){_aud.onerror=null;_aud.pause();_aud=null}}catch(e){}
   try{speechSynthesis.cancel()}catch(e){}
-  if(!navigator.onLine){sysSay(t,en);return}
-  const a=new Audio();_aud=a;let stage=0;
   const clean=t.replace(/[^\p{L}\p{N}\s]/gu," ");
-  a.onerror=()=>{if(_aud!==a)return;stage++;
-    if(stage===1){a.src="https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q="+encodeURIComponent(clean);a.play().catch(e=>{if(_aud===a&&e&&e.name==="NotAllowedError")sysSay(t,en)})}
-    else{a.onerror=null;sysSay(t,en)}};
-  a.src="https://kids-quiz-umber.vercel.app/api/tts?voice=ar-EG-SalmaNeural&text="+encodeURIComponent(clean);
-  a.play().catch(e=>{if(_aud===a&&e&&e.name==="NotAllowedError")sysSay(t,en)});
+  const srcs=[];if(clip)srcs.push(clip);
+  if(navigator.onLine){srcs.push("https://kids-quiz-umber.vercel.app/api/tts?voice=ar-EG-SalmaNeural&text="+encodeURIComponent(clean));
+    srcs.push("https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q="+encodeURIComponent(clean))}
+  const a=new Audio();_aud=a;let k=0;
+  const go=()=>{if(_aud!==a)return;if(k>=srcs.length){a.onerror=null;sysSay(t,en);return}
+    a.src=srcs[k++];a.play().catch(e=>{if(_aud===a&&e&&e.name==="NotAllowedError")sysSay(t,en)})};
+  a.onerror=go;go();
 }
 function beep(ok){try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=ok?660:200;g.gain.value=.15;o.start();o.stop(c.currentTime+(ok?.25:.35))}catch(e){}}
 let table=0,stars=+localStorage.getItem("stars")||0,qn=0,score=0,cur=null;
@@ -109,7 +109,7 @@ function start(t){table=t;$("pick").classList.add("hide");$("work").classList.re
   const ts=t?[t]:[1,2,3,4,5,6,7,8,9,10,11,12];
   ts.forEach(a=>{for(let b=a;b<=12;b++){const d=document.createElement("div");d.className="card";
     d.innerHTML=`<div class="eq" dir="ltr">&#8206;${ar(a)}&#8206; × &#8206;${ar(b)}&#8206;</div><div class="ln"></div><div class="an">${ar(a*b)}</div><span class="sp">🔊</span>`;
-    d.onclick=()=>say(`${ar(a)} في ${ar(b)} بـ ${ar(a*b)}`,`${a} times ${b} equals ${a*b}`);L.appendChild(d)}});}
+    d.onclick=()=>say(`${ar(a)} في ${ar(b)} بـ ${ar(a*b)}`,`${a} times ${b} equals ${a*b}`,`audio/${a}x${b}.mp3`);L.appendChild(d)}});}
 function mode(q){$("learn").classList.toggle("hide",!!q);$("quiz").classList.toggle("hide",!q);$("tL").classList.toggle("on",!q);$("tQ").classList.toggle("on",!!q)}
 function rnd(n){return Math.floor(Math.random()*n)}
 function next(){
@@ -122,8 +122,8 @@ function next(){
   $("pb").style.width=qn*10+"%";$("st").textContent="⭐ "+ar(stars);
 }
 function ans(v,x){
-  if(v===cur){beep(1);stars++;score++;localStorage.setItem("stars",stars);x.className="g";$("msg").textContent="تمام! 👏";say("صح، شاطر");qn++;setTimeout(next,900)}
-  else{beep(0);x.disabled=true;x.style.opacity=.4;$("msg").textContent="حاول تاني 💪";say("حاول تاني")}
+  if(v===cur){beep(1);stars++;score++;localStorage.setItem("stars",stars);x.className="g";$("msg").textContent="تمام! 👏";say("صح، شاطر","Correct","audio/right.mp3");qn++;setTimeout(next,900)}
+  else{beep(0);x.disabled=true;x.style.opacity=.4;$("msg").textContent="حاول تاني 💪";say("حاول تاني","Try again","audio/again.mp3")}
 }
 </script>
 </body>
